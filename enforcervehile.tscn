@@ -1,0 +1,54 @@
+[gd_scene load_steps=7 format=3 uid="uid://ck7ioifa34gg5"]
+
+[ext_resource type="PackedScene" uid="uid://df0ly8uomhh46" path="res://Models/ENFORCERVEHILE.gltf" id="1_vs352"]
+[ext_resource type="Script" uid="uid://2yjpokworpy" path="res://enforcervehile.gd" id="2_831gv"]
+
+[sub_resource type="Animation" id="Animation_qqdmo"]
+resource_name = "Mesh_0_001Action"
+length = 0.5
+step = 0.00833333
+tracks/0/type = "rotation_3d"
+tracks/0/imported = true
+tracks/0/enabled = true
+tracks/0/path = NodePath("Mesh_0_001")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = PackedFloat32Array(0, 1, -2.18557e-08, 0, 0, 1, 0.0333333, 1, -2.16949e-08, -0.121067, -2.64599e-09, 0.992644, 0.0666667, 1, -2.01814e-08, -0.383857, -8.38945e-09, 0.923393, 0.1, 1, -1.54294e-08, -0.708245, -1.54792e-08, 0.705967, 0.133333, 1, -6.48214e-09, -0.955006, -2.08723e-08, 0.296588, 0.166667, 1, -5.20311e-09, 0.971249, 2.12273e-08, 0.238067, 0.2, 1, -1.56583e-08, 0.697648, 1.52476e-08, 0.716441, 0.233333, 1, -2.11903e-08, 0.244873, 5.35187e-09, 0.969555, 0.266667, 1, -2.13344e-08, -0.217101, -4.74489e-09, 0.976149, 0.3, 1, -1.78698e-08, -0.575746, -1.25833e-08, 0.817629, 0.333333, 1, -1.29717e-08, -0.804824, -1.759e-08, 0.593514, 0.366667, 1, -8.53735e-09, -0.920551, -2.01193e-08, 0.390624, 0.4, 1, -4.89797e-09, -0.974565, -2.12998e-08, 0.224105, 0.433333, 1, -2.28851e-09, -0.994503, -2.17355e-08, 0.10471, 0.466667, 1, -7.27223e-10, -0.999446, -2.18436e-08, 0.0332738, 0.5, 1, -1.41962e-10, -0.999979, -2.18552e-08, 0.00649542)
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_x81h2"]
+_data = {
+&"Mesh_0_001Action": SubResource("Animation_qqdmo")
+}
+
+[sub_resource type="Animation" id="Animation_vs352"]
+resource_name = "Spinnig"
+length = 0.5
+loop_mode = 1
+step = 0.00833333
+tracks/0/type = "rotation_3d"
+tracks/0/imported = true
+tracks/0/enabled = true
+tracks/0/path = NodePath("Mesh_0_001")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = PackedFloat32Array(0, 1, -2.18557e-08, 0, 0, 1, 0.0333333, 1, -2.16949e-08, -0.121067, -2.64599e-09, 0.992644, 0.0666667, 1, -2.01814e-08, -0.383857, -8.38945e-09, 0.923393, 0.1, 1, -1.54294e-08, -0.708245, -1.54792e-08, 0.705967, 0.133333, 1, -6.48214e-09, -0.955006, -2.08723e-08, 0.296588, 0.166667, 1, -5.20311e-09, 0.971249, 2.12273e-08, 0.238067, 0.2, 1, -1.56583e-08, 0.697648, 1.52476e-08, 0.716441, 0.233333, 1, -2.11903e-08, 0.244873, 5.35187e-09, 0.969555, 0.266667, 1, -2.13344e-08, -0.217101, -4.74489e-09, 0.976149, 0.3, 1, -1.78698e-08, -0.575746, -1.25833e-08, 0.817629, 0.333333, 1, -1.29717e-08, -0.804824, -1.759e-08, 0.593514, 0.366667, 1, -8.53735e-09, -0.920551, -2.01193e-08, 0.390624, 0.4, 1, -4.89797e-09, -0.974565, -2.12998e-08, 0.224105, 0.433333, 1, -2.28851e-09, -0.994503, -2.17355e-08, 0.10471, 0.466667, 1, -7.27223e-10, -0.999446, -2.18436e-08, 0.0332738, 0.5, 1, -1.41962e-10, -0.999979, -2.18552e-08, 0.00649542)
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_831gv"]
+_data = {
+&"Spinnig": SubResource("Animation_vs352")
+}
+
+[node name="ENFORCERVEHILE" instance=ExtResource("1_vs352")]
+script = ExtResource("2_831gv")
+
+[node name="Mesh_0_001" parent="." index="1"]
+transform = Transform3D(-0.999916, 5.67832e-10, -0.0129905, 6.38378e-16, 1, 4.37113e-08, 0.0129905, 4.37076e-08, -0.999916, 0, 0, 0)
+
+[node name="AnimationPlayer" parent="." index="2"]
+libraries = {
+&"": SubResource("AnimationLibrary_x81h2"),
+&"Local": SubResource("AnimationLibrary_831gv")
+}
+autoplay = "Local/Spinnig"
+
+[node name="Area3D" type="Area3D" parent="." index="3"]

@@ -1,0 +1,112 @@
+[gd_scene load_steps=13 format=3 uid="uid://c3tt27dklov1y"]
+
+[ext_resource type="Texture2D" uid="uid://cucu1vjg7tfue" path="res://il_570xN.1657383853_gf6h.webp" id="1_74u7v"]
+[ext_resource type="PackedScene" uid="uid://bwggrf7sbmkcv" path="res://addons/PlayerCharacter/Scenes/PlayerCharacterScene.tscn" id="3_74u7v"]
+[ext_resource type="PackedScene" uid="uid://bstyuxolnictf" path="res://Models/train.glb" id="3_y4ur2"]
+[ext_resource type="PackedScene" uid="uid://df0ly8uomhh46" path="res://Models/ENFORCERVEHILE.gltf" id="4_cjeqb"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_i3pqv"]
+albedo_texture = ExtResource("1_74u7v")
+uv1_scale = Vector3(-0.01, -0.01, -0.01)
+uv1_triplanar = true
+
+[sub_resource type="Animation" id="Animation_hqtel"]
+resource_name = "GroundMovement"
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:material_override:uv1_offset")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 1),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0, 0, 2)]
+}
+
+[sub_resource type="Animation" id="Animation_sweqy"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:material_override:uv1_offset")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector3(0, 0, 0)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_2hs0m"]
+_data = {
+&"GroundMovement": SubResource("Animation_hqtel"),
+&"RESET": SubResource("Animation_sweqy")
+}
+
+[sub_resource type="ConcavePolygonShape3D" id="ConcavePolygonShape3D_1jxqw"]
+data = PackedVector3Array(-16.9806, -0.13623, 72.252, -16.9806, -0.13623, -72.252, -16.9806, 0.13623, -72.252, 16.9806, -0.13623, -72.252, -16.9806, -0.13623, -72.252, -16.9806, -0.13623, 72.252, -16.9806, 0.13623, -72.252, -16.9806, -0.13623, -72.252, 16.9806, -0.13623, -72.252, -16.9806, 0.13623, -72.252, -16.9806, 0.13623, 72.252, -16.9806, -0.13623, 72.252, -16.9806, -0.13623, 72.252, -16.9806, 0.13623, 72.252, 16.9806, 0.13623, 72.252, 16.9806, 0.13623, 72.252, -16.9806, 0.13623, 72.252, -16.9806, 0.13623, -72.252, -16.9806, -0.13623, 72.252, 16.9806, -0.13623, 72.252, 16.9806, -0.13623, -72.252, 16.9806, 0.13623, 72.252, 16.9806, -0.13623, 72.252, -16.9806, -0.13623, 72.252, 16.9806, -0.13623, -72.252, 16.9806, -0.13623, 72.252, 16.9806, 0.13623, 72.252, 16.9806, -0.13623, -72.252, 16.9806, 0.13623, -72.252, -16.9806, 0.13623, -72.252, -16.9806, 0.13623, -72.252, 16.9806, 0.13623, -72.252, 16.9806, 0.13623, 72.252, 16.9806, 0.13623, 72.252, 16.9806, 0.13623, -72.252, 16.9806, -0.13623, -72.252)
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sh265"]
+energy_multiplier = 2.47
+
+[sub_resource type="Sky" id="Sky_4flbx"]
+sky_material = SubResource("ProceduralSkyMaterial_sh265")
+
+[sub_resource type="Environment" id="Environment_onrkg"]
+background_mode = 2
+sky = SubResource("Sky_4flbx")
+ambient_light_color = Color(0.823529, 0, 0, 1)
+ambient_light_energy = 10.6
+tonemap_mode = 2
+glow_enabled = true
+
+[node name="world" type="Node3D"]
+
+[node name="Node3D" type="Node3D" parent="."]
+
+[node name="CSGBox3D" type="CSGBox3D" parent="Node3D"]
+transform = Transform3D(1.185, 0, 0, 0, 1.185, 0, 0, 0, 1.185, 6.42035, -0.943, 58.7927)
+material_override = SubResource("StandardMaterial3D_i3pqv")
+size = Vector3(3557.02, 0.272, 4065.46)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Node3D/CSGBox3D"]
+libraries = {
+&"": SubResource("AnimationLibrary_2hs0m")
+}
+autoplay = "GroundMovement"
+
+[node name="StaticBody3D" type="StaticBody3D" parent="Node3D"]
+
+[node name="CSGBakedCollisionShape3D" type="CollisionShape3D" parent="Node3D/StaticBody3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.30343, -0.942922, 7.53432)
+shape = SubResource("ConcavePolygonShape3D_1jxqw")
+
+[node name="env" type="Node3D" parent="."]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="env"]
+environment = SubResource("Environment_onrkg")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="env"]
+transform = Transform3D(-0.866023, -0.433016, 0.250001, 0, 0.499998, 0.866027, -0.500003, 0.749999, -0.43301, 0, 0, 0)
+shadow_enabled = true
+
+[node name="train" parent="." instance=ExtResource("3_y4ur2")]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 0.481565, 0, 1, 0, -4.37114e-08, 0, 2.19284, 0)
+
+[node name="PlayerCharacter" parent="." instance=ExtResource("3_74u7v")]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, 0.0500625, 3.54332, 11.4993)
+walkSpeed = 7.54
+moveForwardAction = "forward"
+moveBackwardAction = "backward"
+moveLeftAction = "left"
+moveRightAction = "right"
+runAction = "sprint"
+
+[node name="ENFORCERVEHILE" parent="." instance=ExtResource("4_cjeqb")]
+transform = Transform3D(11, 0, 0, 0, 11, 0, 0, 0, 11, -3.10627, 17.1164, -7.01854)
+
+[node name="AudioStreamPlayer3D" type="AudioStreamPlayer3D" parent="."]
