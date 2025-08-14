@@ -83,6 +83,9 @@ var coyoteJumpOn : bool = false
 @onready var floorCheck : RayCast3D = $Raycasts/FloorCheck
 
 func _ready():
+	# Add to player group for enemy targeting
+	add_to_group("player")
+	
 	#set move variables, and value references
 	moveSpeed = walkSpeed
 	moveAccel = walkAccel

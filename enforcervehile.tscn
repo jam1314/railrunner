@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3 uid="uid://ck7ioifa34gg5"]
+[gd_scene load_steps=8 format=3 uid="uid://ck7ioifa34gg5"]
 
 [ext_resource type="PackedScene" uid="uid://df0ly8uomhh46" path="res://Models/ENFORCERVEHILE.gltf" id="1_vs352"]
 [ext_resource type="Script" uid="uid://2yjpokworpy" path="res://enforcervehile.gd" id="2_831gv"]
@@ -38,6 +38,9 @@ _data = {
 &"Spinnig": SubResource("Animation_vs352")
 }
 
+[sub_resource type="SphereShape3D" id="SphereShape3D_1"]
+radius = 3.0
+
 [node name="ENFORCERVEHILE" instance=ExtResource("1_vs352")]
 script = ExtResource("2_831gv")
 
@@ -52,3 +55,6 @@ libraries = {
 autoplay = "Local/Spinnig"
 
 [node name="Area3D" type="Area3D" parent="." index="3"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Area3D" index="0"]
+shape = SubResource("SphereShape3D_1")

@@ -1,0 +1,71 @@
+[gd_scene load_steps=3 format=3 uid="uid://bxq23v7hn8p5r"]
+
+[ext_resource type="Script" path="res://addons/Maps/Scripts/GameManagerScript.gd" id="1_game_mgr"]
+[ext_resource type="Script" path="res://addons/Maps/Scripts/GameOverUIScript.gd" id="2_ui_script"]
+
+[node name="GameManager" type="Node"]
+script = ExtResource("1_game_mgr")
+
+[node name="GameOverUI" type="Control" parent="."]
+process_mode = 3
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("2_ui_script")
+
+[node name="Background" type="ColorRect" parent="GameOverUI"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.8)
+
+[node name="Panel" type="Panel" parent="GameOverUI"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -200.0
+offset_top = -150.0
+offset_right = 200.0
+offset_bottom = 150.0
+
+[node name="VBoxContainer" type="VBoxContainer" parent="GameOverUI/Panel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = -20.0
+offset_bottom = -20.0
+
+[node name="GameOverLabel" type="Label" parent="GameOverUI/Panel/VBoxContainer"]
+layout_mode = 2
+text = "GAME OVER"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="MessageLabel" type="Label" parent="GameOverUI/Panel/VBoxContainer"]
+layout_mode = 2
+text = "All generators have been destroyed!"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="HSeparator" type="HSeparator" parent="GameOverUI/Panel/VBoxContainer"]
+layout_mode = 2
+
+[node name="RestartButton" type="Button" parent="GameOverUI/Panel/VBoxContainer"]
+layout_mode = 2
+text = "Restart"
+
+[node name="MenuButton" type="Button" parent="GameOverUI/Panel/VBoxContainer"]
+layout_mode = 2
+text = "Main Menu"
+
+[connection signal="pressed" from="GameOverUI/Panel/VBoxContainer/RestartButton" to="GameOverUI" method="_on_restart_button_pressed"]
+[connection signal="pressed" from="GameOverUI/Panel/VBoxContainer/MenuButton" to="GameOverUI" method="_on_menu_button_pressed"]

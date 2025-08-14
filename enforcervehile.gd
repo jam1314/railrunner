@@ -1,68 +1,69 @@
-# VERSION 3: For simple movement without physics (works in both Godot 3 & 4)
 extends Node3D
 
-# VERSION 1: For Godot 4.x - CharacterBody3D
-# Use this if you're using Godot 4 and want physics-based movement
-# extends CharacterBody3D
+class_name EnforcerVehicle
 
-# Target and detection
-@export var player: Node3D  # Change to Spatial for Godot 3
-@export var detection_range: float = 30.0
-@export var attack_range: float = 8.0
-@export var lose_target_range: float = 50.0
-@export var optimal_distance: float = 12.0
+# Target and detection - now targeting generators
+var target_generator: Node3D = null
+@export var detection_range: float = 50.0
+@export var explosion_range: float = 8.0
+@export var explosion_damage: float = 20.0
+@export var dive_distance: float = 15.0
 
 # Movement settings
-@export var max_speed: float = 15.0
-@export var acceleration: float = 8.0
-@export var turn_speed: float = 3.0
-@export var hover_height: float = 10.0
-@export var hover_variance: float = 3.0
+@export var max_speed: float = 12.0
+@export var acceleration: float = 6.0
+@export var turn_speed: float = 4.0
+@export var hover_height: float = 15.0
 
 # Avoidance
 @export var obstacle_avoidance_range: float = 5.0
 @export var avoidance_strength: float = 2.0
-@export var ground_avoidance_height: float = 3.0
-
-# Combat
-@export var attack_cooldown: float = 2.0
-@export var projectile_scene: PackedScene
-@export var fire_point: Node3D  # Change to Spatial for Godot 3
+@export var ground_avoidance_height: float = 2.0
 
 # AI States
 enum AIState {
-	PATROLLING,
-	CHASING,
-	ATTACKING,
-	CIRCLING,
-	EVADING
+	SEARCHING,
+	MOVING_TO_TARGET,
+	DIVING_TO_EXPLODE,
+	EXPLODING
 }
 
-var current_state: AIState = AIState.PATROLLING
-var current_velocity: Vector3  # Using our own velocity variable
+var current_state: AIState = AIState.SEARCHING
+var current_velocity: Vector3
 var target_velocity: Vector3
-var patrol_center: Vector3
-var hover_offset: float
-var last_attack_time: float
-var has_target: bool = false
-var circle_angle: float = 0.0
-var circle_direction: int = 1
+var spawn_position: Vector3
+var is_exploding: bool = false
+
+# Health system
+@export var max_health: float = 30.0
+var current_health: float = 30.0
 
 # Pathfinding and avoidance
 var raycast_directions: Array[Vector3]
 var space_state: PhysicsDirectSpaceState3D  # Change to PhysicsDirectSpaceState for Godot 3
 
 func _ready():
-	# Find player if not assigned
-	if not player:
-		player = get_tree().get_first_node_in_group("player")
-		# For Godot 3, use: get_tree().get_nodes_in_group("player")[0] if get_tree().get_nodes_in_group("player").size() > 0 else null
-	
-	patrol_center = global_position  # Change to global_transform.origin for Godot 3
-	hover_offset = randf_range(-hover_variance, hover_variance)  # For Godot 3: rand_range(-hover_variance, hover_variance)
-	space_state = get_world_3d().direct_space_state  # For Godot 3: get_world().direct_space_state
-	
+	spawn_position = global_position
+	space_state = get_world_3d().direct_space_state
 	setup_raycast_directions()
+	
+	print("Enemy spawned at: ", global_position)
+	
+	# Ensure we start high enough
+	global_position.y = max(global_position.y, hover_height)
+	
+	# Set up health
+	current_health = max_health
+	
+	# Add to enemies group for weapon targeting
+	add_to_group("Enemies")
+	
+	# Connect hitbox to damage system
+	var hitbox = $HitBox
+	if hitbox:
+		hitbox.set_meta("enemy_ref", self)
+	
+	find_closest_generator()
 
 func setup_raycast_directions():
 	raycast_directions = [
@@ -79,12 +80,11 @@ func setup_raycast_directions():
 	]
 
 func _physics_process(delta):
-	if not player:
+	if is_exploding:
 		return
-	
+		
 	update_ai_state()
 	calculate_movement(delta)
-	handle_combat(delta)
 	apply_movement(delta)
 
 func apply_movement(delta):
@@ -98,58 +98,61 @@ func apply_movement(delta):
 		var target_transform = transform.looking_at(look_target, Vector3.UP)
 		transform = transform.interpolate_with(target_transform, turn_speed * delta)
 
+func find_closest_generator():
+	var generators = get_tree().get_nodes_in_group("generators")
+	if generators.is_empty():
+		print("No generators found!")
+		return
+	
+	var closest_distance = INF
+	for generator in generators:
+		var distance = global_position.distance_to(generator.global_position)
+		if distance < closest_distance:
+			closest_distance = distance
+			target_generator = generator
+	
+	if target_generator:
+		current_state = AIState.MOVING_TO_TARGET
+		print("Enemy targeting generator at: ", target_generator.global_position)
+	else:
+		print("No target generator found!")
+
 func update_ai_state():
-	var distance_to_player = global_position.distance_to(player.global_position)
-	# For Godot 3: global_transform.origin.distance_to(player.global_transform.origin)
+	if not target_generator or not is_instance_valid(target_generator):
+		find_closest_generator()
+		return
+	
+	var distance_to_target = global_position.distance_to(target_generator.global_position)
+	var horizontal_distance = Vector2(global_position.x - target_generator.global_position.x, global_position.z - target_generator.global_position.z).length()
 	
 	match current_state:
-		AIState.PATROLLING:
-			if distance_to_player <= detection_range:
-				current_state = AIState.CHASING
-				has_target = true
+		AIState.SEARCHING:
+			find_closest_generator()
 		
-		AIState.CHASING:
-			if distance_to_player > lose_target_range:
-				current_state = AIState.PATROLLING
-				has_target = false
-			elif distance_to_player <= attack_range:
-				current_state = AIState.ATTACKING
-			elif distance_to_player > optimal_distance * 1.5:
-				pass
-			else:
-				current_state = AIState.CIRCLING
-				circle_direction = 1 if randf() > 0.5 else -1
+		AIState.MOVING_TO_TARGET:
+			# When close horizontally, start diving
+			if horizontal_distance <= dive_distance:
+				current_state = AIState.DIVING_TO_EXPLODE
+				print("Enemy starting dive toward generator")
 		
-		AIState.ATTACKING:
-			if distance_to_player > attack_range * 1.2:
-				current_state = AIState.CHASING
-			elif distance_to_player < attack_range * 0.5:
-				current_state = AIState.EVADING
-		
-		AIState.CIRCLING:
-			if distance_to_player > optimal_distance * 2:
-				current_state = AIState.CHASING
-			elif distance_to_player <= attack_range:
-				current_state = AIState.ATTACKING
-		
-		AIState.EVADING:
-			if distance_to_player > attack_range:
-				current_state = AIState.CIRCLING
+		AIState.DIVING_TO_EXPLODE:
+			# Explode when close enough to generator
+			if distance_to_target <= explosion_range:
+				current_state = AIState.EXPLODING
+				explode()
 
 func calculate_movement(delta):
 	var desired_velocity = Vector3.ZERO
 	
 	match current_state:
-		AIState.PATROLLING:
-			desired_velocity = patrol_behavior()
-		AIState.CHASING:
-			desired_velocity = chase_behavior()
-		AIState.ATTACKING:
-			desired_velocity = attack_behavior()
-		AIState.CIRCLING:
-			desired_velocity = circle_behavior(delta)
-		AIState.EVADING:
-			desired_velocity = evade_behavior()
+		AIState.SEARCHING:
+			desired_velocity = search_behavior()
+		AIState.MOVING_TO_TARGET:
+			desired_velocity = move_to_generator_behavior()
+		AIState.DIVING_TO_EXPLODE:
+			desired_velocity = dive_behavior()
+		AIState.EXPLODING:
+			desired_velocity = Vector3.ZERO
 	
 	# Apply obstacle avoidance
 	var avoidance_force = calculate_avoidance()
@@ -165,51 +168,37 @@ func calculate_movement(delta):
 	
 	target_velocity = desired_velocity
 
-func patrol_behavior() -> Vector3:
-	var target_pos = patrol_center + Vector3(0, hover_height + hover_offset, 0)
-	var wander_strength = 2.0
-	var time = Time.get_time_dict_from_system()["second"]  # For Godot 3: OS.get_time()["second"]
-	var wander_offset = Vector3(
-		sin(time * 0.5) * wander_strength,
-		0,
-		cos(time * 0.3) * wander_strength
-	)
-	target_pos += wander_offset
+func search_behavior() -> Vector3:
+	# Simple hovering behavior while searching
+	var target_pos = spawn_position + Vector3(0, hover_height, 0)
 	var direction = (target_pos - global_position).normalized()
 	return direction * max_speed * 0.3
 
-func chase_behavior() -> Vector3:
-	var target_pos = player.global_position + Vector3(0, hover_height, 0)
-	var direction = (target_pos - global_position).normalized()
-	return direction * max_speed
-
-func attack_behavior() -> Vector3:
-	var target_pos = player.global_position + Vector3(0, hover_height, 0)
-	var to_target = target_pos - global_position
+func move_to_generator_behavior() -> Vector3:
+	if not target_generator:
+		return Vector3.ZERO
 	
-	if to_target.length() > optimal_distance:
-		return to_target.normalized() * max_speed * 0.5
-	else:
-		return -to_target.normalized() * max_speed * 0.3
-
-func circle_behavior(delta) -> Vector3:
-	circle_angle += circle_direction * turn_speed * delta
-	var target_pos = player.global_position + Vector3(0, hover_height, 0)
-	var circle_offset = Vector3(
-		cos(circle_angle) * optimal_distance,
-		0,
-		sin(circle_angle) * optimal_distance
-	)
-	target_pos += circle_offset
+	# Fly toward generator at hover height
+	var target_pos = target_generator.global_position + Vector3(0, hover_height, 0)
 	var direction = (target_pos - global_position).normalized()
-	return direction * max_speed * 0.7
+	
+	# Maintain hover height by adding upward force if too low
+	var height_correction = Vector3.ZERO
+	if global_position.y < hover_height:
+		height_correction = Vector3.UP * 2.0
+	
+	return (direction * max_speed) + height_correction
 
-func evade_behavior() -> Vector3:
-	var to_player = player.global_position - global_position
-	var evade_direction = -to_player.normalized()
-	evade_direction.y += 0.5
-	evade_direction = evade_direction.normalized()
-	return evade_direction * max_speed
+func dive_behavior() -> Vector3:
+	if not target_generator:
+		return Vector3.ZERO
+	
+	# Dive straight down toward the generator
+	var target_pos = target_generator.global_position
+	var direction = (target_pos - global_position).normalized()
+	
+	# Increase speed for dramatic dive
+	return direction * max_speed * 1.5
 
 func calculate_avoidance() -> Vector3:
 	var avoidance_force = Vector3.ZERO
@@ -247,49 +236,60 @@ func calculate_ground_avoidance() -> Vector3:
 	
 	return Vector3.ZERO
 
-func handle_combat(delta):
-	if not has_target or not projectile_scene:
+func explode():
+	if is_exploding:
 		return
-	
-	var distance_to_player = global_position.distance_to(player.global_position)
-	var current_time = Time.get_time_dict_from_system()["second"]  # For Godot 3: OS.get_time()["second"]
-	
-	if (current_state == AIState.ATTACKING or current_state == AIState.CIRCLING) and \
-	   distance_to_player <= attack_range and \
-	   current_time - last_attack_time >= attack_cooldown:
 		
-		attack_player()
-		last_attack_time = current_time
+	is_exploding = true
+	current_state = AIState.EXPLODING
+	
+	print("Enemy exploding at: ", global_position)
+	
+	# Create explosion effect
+	create_explosion_effect()
+	
+	# Damage the generator if close enough
+	if target_generator and is_instance_valid(target_generator):
+		var distance = global_position.distance_to(target_generator.global_position)
+		print("Distance to generator: ", distance, " (explosion range: ", explosion_range, ")")
+		if distance <= explosion_range and target_generator.has_method("take_damage"):
+			target_generator.take_damage(explosion_damage)
+			print("Generator damaged for ", explosion_damage, " damage!")
+		else:
+			print("Generator too far or no damage method")
+	
+	# Remove the enemy
+	queue_free()
 
-func attack_player():
-	if not fire_point or not projectile_scene:
+func take_damage(damage: float):
+	if is_exploding:
 		return
+		
+	current_health -= damage
+	print("Enemy took ", damage, " damage. Health: ", current_health, "/", max_health)
 	
-	var projectile = projectile_scene.instantiate()  # For Godot 3: projectile_scene.instance()
-	get_tree().root.add_child(projectile)
-	
-	if fire_point:
-		projectile.global_position = fire_point.global_position
-	else:
-		projectile.global_position = global_position
-	
-	var target_pos = predict_player_position()
-	var direction = (target_pos - projectile.global_position).normalized()
-	
-	if projectile.has_method("set_direction"):
-		projectile.set_direction(direction)
-	elif projectile.has_method("set_velocity"):
-		projectile.set_velocity(direction * 20.0)
+	if current_health <= 0:
+		destroy_enemy()
 
-func predict_player_position() -> Vector3:
-	var prediction_time = 0.5
-	var player_velocity = Vector3.ZERO
+func destroy_enemy():
+	if is_exploding:
+		return
+		
+	is_exploding = true
+	print("Enemy destroyed by player!")
 	
-	if player.has_method("get_velocity"):
-		player_velocity = player.get_velocity()
-	elif player is CharacterBody3D:
-		player_velocity = player.velocity
-	elif player.has_property("velocity"):
-		player_velocity = player.velocity
+	# Create explosion effect
+	create_explosion_effect()
 	
-	return player.global_position + player_velocity * prediction_time
+	# Remove the enemy
+	queue_free()
+
+func projectileHit(damage_amount: float, hit_direction: Vector3):
+	# Method called by weapon projectiles
+	take_damage(damage_amount)
+
+func create_explosion_effect():
+	# Create proper explosion effect
+	var explosion = preload("res://addons/Effects/Scenes/ExplosionScene.tscn").instantiate()
+	get_tree().root.add_child(explosion)
+	explosion.global_position = global_position

@@ -168,7 +168,7 @@ func displayBulletHole(colliderPoint : Vector3, colliderNormal : Vector3):
 	bulletDecalInstance.look_at(colliderPoint - colliderNormal, Vector3.UP)
 	bulletDecalInstance.rotate_object_local(Vector3(1.0, 0.0, 0.0), 90)
 	
- func weaponSoundManagement(soundName : AudioStream, soundSpeed : float):
+func weaponSoundManagement(soundName : AudioStream, soundSpeed : float):
 	var audioIns : AudioStreamPlayer3D = audioManager.instantiate()
 	get_tree().get_root().add_child.call_deferred(audioIns)
 	#makes sure the node is in the scene tree

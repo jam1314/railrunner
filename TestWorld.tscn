@@ -1,9 +1,10 @@
-[gd_scene load_steps=13 format=3 uid="uid://c3tt27dklov1y"]
+[gd_scene load_steps=14 format=3 uid="uid://c3tt27dklov1y"]
 
 [ext_resource type="Texture2D" uid="uid://cucu1vjg7tfue" path="res://il_570xN.1657383853_gf6h.webp" id="1_74u7v"]
 [ext_resource type="PackedScene" uid="uid://bwggrf7sbmkcv" path="res://addons/PlayerCharacter/Scenes/PlayerCharacterScene.tscn" id="3_74u7v"]
 [ext_resource type="PackedScene" uid="uid://bstyuxolnictf" path="res://Models/train.glb" id="3_y4ur2"]
-[ext_resource type="PackedScene" uid="uid://df0ly8uomhh46" path="res://Models/ENFORCERVEHILE.gltf" id="4_cjeqb"]
+[ext_resource type="PackedScene" path="res://addons/Maps/Scenes/GeneratorScene.tscn" id="5_gen1"]
+[ext_resource type="PackedScene" path="res://addons/Maps/Scenes/GameManagerScene.tscn" id="6_gamemanager"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_i3pqv"]
 albedo_texture = ExtResource("1_74u7v")
@@ -106,7 +107,16 @@ moveLeftAction = "left"
 moveRightAction = "right"
 runAction = "sprint"
 
-[node name="ENFORCERVEHILE" parent="." instance=ExtResource("4_cjeqb")]
-transform = Transform3D(11, 0, 0, 0, 11, 0, 0, 0, 11, -3.10627, 17.1164, -7.01854)
+[node name="GameManager" parent="." instance=ExtResource("6_gamemanager")]
+max_enemies = 100
+
+[node name="Generator1" parent="." instance=ExtResource("5_gen1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.717967, 7.62939e-06, 67.8076)
+
+[node name="Generator2" parent="." instance=ExtResource("5_gen1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.16075, 7.62939e-06, 103.352)
+
+[node name="Generator3" parent="." instance=ExtResource("5_gen1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 25)
 
 [node name="AudioStreamPlayer3D" type="AudioStreamPlayer3D" parent="."]
